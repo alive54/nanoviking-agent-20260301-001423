@@ -37,6 +37,28 @@ Run:
 PYTHONPATH=src python3 -m nanoviking_agent.main --telegram-poll
 ```
 
+## Telegram Webhook Mode
+Set optional webhook env vars:
+
+```bash
+export NANOVIKING_TELEGRAM_WEBHOOK_HOST="0.0.0.0"
+export NANOVIKING_TELEGRAM_WEBHOOK_PORT=8080
+export NANOVIKING_TELEGRAM_WEBHOOK_PATH="/telegram/webhook"
+export NANOVIKING_TELEGRAM_WEBHOOK_SECRET="optional-secret-token"
+```
+
+Run webhook server:
+
+```bash
+PYTHONPATH=src python3 -m nanoviking_agent.main --telegram-webhook
+```
+
+Health check:
+
+```bash
+curl http://127.0.0.1:8080/healthz
+```
+
 ## OpenViking Config
 Optional remote OpenViking API:
 
@@ -45,7 +67,7 @@ export NANOVIKING_OPENVIKING_BASE_URL="https://your-openviking-host"
 export NANOVIKING_OPENVIKING_API_KEY="your-key"
 ```
 
-When remote is not configured/reachable, contexts are persisted locally to:
+When official OpenViking SDK is installed, the client tries SDK first. If SDK/remote is not available, contexts are persisted locally to:
 
 ```bash
 .nanoviking/context.jsonl

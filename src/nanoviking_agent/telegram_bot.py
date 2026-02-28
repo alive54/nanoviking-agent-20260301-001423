@@ -32,19 +32,9 @@ class TelegramBot:
             return []
         updates: List[TelegramUpdate] = []
         for item in result:
-            if not isinstance(item, dict):
-                continue
-            update_id = int(item.get("update_id") or 0)
-            msg = item.get("message")
-            if not isinstance(msg, dict):
-                continue
-            chat = msg.get("chat")
-            if not isinstance(chat, dict):
-                continue
-            chat_id = str(chat.get("id") or "")
-            text = str(msg.get("text") or "").strip()
-            if update_id > 0 and chat_id and text:
-                updates.append(TelegramUpdate(update_id=update_id, chat_id=chat_id, text=text))
+            upd = parse_update(item)
+            if upd is not None:
+                updates.append(upd)
         return updates
 
     def send_message(self, *, chat_id: str, text: str) -> bool:
@@ -85,3 +75,20 @@ class TelegramBot:
             return json.loads(raw)
         except json.JSONDecodeError:
             return None
+
+
+def parse_update(item: Dict) -> TelegramUpdate | None:
+    if not isinstance(item, dict):
+        return None
+    update_id = int(item.get("update_id") or 0)
+    msg = item.get("message")
+    if not isinstance(msg, dict):
+        return None
+    chat = msg.get("chat")
+    if not isinstance(chat, dict):
+        return None
+    chat_id = str(chat.get("id") or "")
+    text = str(msg.get("text") or "").strip()
+    if update_id <= 0 or not chat_id or not text:
+        return None
+    return TelegramUpdate(update_id=update_id, chat_id=chat_id, text=text)
