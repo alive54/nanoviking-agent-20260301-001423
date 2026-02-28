@@ -19,10 +19,44 @@ Build an agent bot that can:
 
 ## Local Run (MVP skeleton)
 ```bash
-python3 -m nanoviking_agent.main --task "summarize open issues"
+PYTHONPATH=src python3 -m nanoviking_agent.main --task "summarize open issues"
+```
+
+## Telegram Bot Mode
+Set env vars:
+
+```bash
+export NANOVIKING_TELEGRAM_BOT_TOKEN="123456:bot-token"
+export NANOVIKING_TELEGRAM_CHAT_ID="123456789"   # optional allowlist
+export NANOVIKING_TELEGRAM_POLL_INTERVAL_SEC=3
+```
+
+Run:
+
+```bash
+PYTHONPATH=src python3 -m nanoviking_agent.main --telegram-poll
+```
+
+## OpenViking Config
+Optional remote OpenViking API:
+
+```bash
+export NANOVIKING_OPENVIKING_BASE_URL="https://your-openviking-host"
+export NANOVIKING_OPENVIKING_API_KEY="your-key"
+```
+
+When remote is not configured/reachable, contexts are persisted locally to:
+
+```bash
+.nanoviking/context.jsonl
+```
+
+## Test
+```bash
+PYTHONPATH=src python3 -m unittest discover -s tests -p 'test_*.py'
 ```
 
 ## Next Steps
-- Wire real nanobot channel integration (Telegram/Discord)
-- Replace stub OpenViking client with official SDK calls
-- Add auth, tracing, retry policy, and eval set
+- Replace best-effort OpenViking HTTP endpoints with official SDK contract
+- Add webhook mode for Telegram and channel adapters from nanobot
+- Add auth, tracing, retry policy, and eval benchmarks

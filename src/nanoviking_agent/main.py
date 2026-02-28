@@ -6,6 +6,8 @@ from uuid import uuid4
 
 from .context_store import OpenVikingContextStore
 from .planner import build_plan
+from .settings import load_settings
+from .telegram_bot import TelegramBot, TelegramUpdate
 
 
 def run_task(task: str) -> dict:
@@ -19,16 +21,65 @@ def run_task(task: str) -> dict:
         "task": task,
         "plan": plan.steps,
         "context_saved": context_id,
-        "note": "MVP skeleton running; integrate real nanobot/OpenViking APIs next.",
+        "note": "NanoViking task executed with OpenViking-aware context storage.",
     }
+
+
+def _format_reply(result: dict) -> str:
+    lines = [
+        f"Task: {result.get('task')}",
+        f"Context ID: {result.get('context_saved')}",
+        "Plan:",
+    ]
+    for idx, step in enumerate(result.get("plan") or [], start=1):
+        lines.append(f"{idx}. {step}")
+    return "\n".join(lines)
+
+
+def run_telegram_poll() -> int:
+    cfg = load_settings()
+    if not cfg.telegram_bot_token:
+        print(json.dumps({"error": "missing_env", "name": "NANOVIKING_TELEGRAM_BOT_TOKEN"}, ensure_ascii=True))
+        return 2
+
+    bot = TelegramBot(cfg.telegram_bot_token)
+
+    def handle(upd: TelegramUpdate) -> None:
+        if cfg.telegram_allowed_chat_id and upd.chat_id != cfg.telegram_allowed_chat_id:
+            return
+        result = run_task(upd.text)
+        sent = bot.send_message(chat_id=upd.chat_id, text=_format_reply(result))
+        print(
+            json.dumps(
+                {
+                    "chat_id": upd.chat_id,
+                    "update_id": upd.update_id,
+                    "task": upd.text,
+                    "sent": sent,
+                    "context_saved": result.get("context_saved"),
+                },
+                ensure_ascii=True,
+            )
+        )
+
+    bot.loop(poll_interval_sec=cfg.telegram_poll_interval_sec, on_message=handle)
+    return 0
 
 
 def main() -> int:
     p = argparse.ArgumentParser(description="NanoViking Agent MVP")
-    p.add_argument("--task", required=True, help="Task text")
+    p.add_argument("--task", default="", help="Task text")
+    p.add_argument("--telegram-poll", action="store_true", help="Run Telegram long-polling bot loop")
     args = p.parse_args()
 
-    result = run_task(args.task)
+    if args.telegram_poll:
+        return run_telegram_poll()
+
+    task = args.task.strip()
+    if not task:
+        print(json.dumps({"error": "task_required"}, ensure_ascii=True))
+        return 2
+    result = run_task(task)
     print(json.dumps(result, ensure_ascii=True, indent=2))
     return 0
 

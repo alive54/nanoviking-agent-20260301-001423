@@ -1,27 +1,24 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
-from typing import Dict, List
+from typing import List
 
-
-@dataclass
-class ContextEntry:
-    context_id: str
-    content: str
-    tags: List[str]
+from .openviking_client import ContextEntry, OpenVikingClient
+from .settings import load_settings
 
 
 class OpenVikingContextStore:
-    """MVP wrapper. Replace with real OpenViking SDK calls."""
+    """Compatibility wrapper around OpenVikingClient."""
 
     def __init__(self) -> None:
-        self._mem: Dict[str, ContextEntry] = {}
+        cfg = load_settings()
+        self._client = OpenVikingClient(
+            base_url=cfg.openviking_base_url,
+            api_key=cfg.openviking_api_key,
+            local_path=cfg.local_context_path,
+        )
 
     def upsert(self, context_id: str, content: str, tags: List[str]) -> ContextEntry:
-        entry = ContextEntry(context_id=context_id, content=content, tags=tags)
-        self._mem[context_id] = entry
-        return entry
+        return self._client.upsert(context_id=context_id, content=content, tags=tags)
 
     def search(self, keyword: str) -> List[ContextEntry]:
-        key = keyword.lower().strip()
-        return [e for e in self._mem.values() if key in e.content.lower() or any(key in t.lower() for t in e.tags)]
+        return self._client.search(keyword)
